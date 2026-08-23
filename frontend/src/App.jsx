@@ -15,20 +15,8 @@ const LOADING_STAGES = [
 	{ afterMs: 35_000, text: "Almost there — finding the hype moments..." },
 ];
 
-// MavScript brand palette: dark gray, seafoam green, blush pink.
-const COLORS = {
-	bg: "#1a1a1a",
-	panel: "#2a2a2a",
-	text: "#ffffff",
-	textMuted: "#aaaaaa",
-	seafoam: "#c4f9e2",
-	seafoamStrong: "#14b8a6",
-	blush: "#f7c6c7",
-	blushStrong: "#f9c4d2",
-	errorBg: "#3a2222",
-	errorBorder: "#8a4a4a",
-	errorText: "#f7c6c7",
-};
+// Rotate highlight cards through the BluOS pastel spectrum.
+const HUES = ["hue-pink", "hue-lavender", "hue-blue", "hue-mint", "hue-yellow", "hue-peach"];
 
 export default function App() {
 	const [url, setUrl] = useState("");
@@ -66,8 +54,6 @@ export default function App() {
 			const data = await response.json();
 
 			if (!response.ok) {
-				// The backend tells us *why* it failed via `reason`, so a scrape
-				// timeout and "this VOD genuinely has no chat" read differently.
 				if (data.reason === "timeout") {
 					throw new Error(
 						"Scraping timed out. This VOD's chat replay might be huge, or Twitch is being slow right now — try again or try a shorter VOD."
@@ -99,143 +85,59 @@ export default function App() {
 	const stageText = LOADING_STAGES.filter((s) => elapsedMs >= s.afterMs).pop()?.text;
 
 	return (
-		<div
-			style={{
-				minHeight: "100vh",
-				background: COLORS.bg,
-				color: COLORS.text,
-			}}>
-			<div
-				style={{
-					padding: "2rem",
-					maxWidth: "600px",
-					margin: "0 auto",
-					fontFamily: "sans-serif",
-				}}>
-				<h1 style={{ color: COLORS.blush, fontFamily: "serif", marginBottom: "1.5rem" }}>
-					PixelPulse VOD Analyzer
+		<div className="app-shell">
+			<div className="app-header">
+				<h1 className="mavscript-heading" style={{ fontSize: "var(--text-2xl)" }}>
+					PixelPulse
 				</h1>
+				<p style={{ color: "var(--text-muted)", margin: 0 }}>
+					Paste a Twitch VOD, get back the moments chat lost it.
+				</p>
+			</div>
 
-				<form
-					onSubmit={analyzeVod}
-					style={{
-						display: "flex",
-						gap: "1rem",
-						marginBottom: "2rem",
-						background: COLORS.panel,
-						padding: "1rem",
-						borderRadius: "1rem 0.25rem",
-					}}>
+			<form onSubmit={analyzeVod} className="mavscript-card">
+				<div className="bluos-field">
+					<label className="bluos-field-label" htmlFor="vod-url">
+						Twitch VOD link
+					</label>
 					<input
+						id="vod-url"
 						type="text"
+						className="bluos-input"
 						value={url}
 						onChange={(e) => setUrl(e.target.value)}
-						placeholder="Paste Twitch VOD link here..."
-						style={{
-							flex: 1,
-							padding: "0.75rem",
-							borderRadius: "1rem 0.25rem",
-							border: "none",
-							background: COLORS.bg,
-							color: COLORS.seafoam,
-							outline: "none",
-						}}
+						placeholder="https://www.twitch.tv/videos/..."
 					/>
-					<button
-						type="submit"
-						disabled={loading}
-						style={{
-							padding: "0.75rem 1.5rem",
-							background: COLORS.seafoam,
-							color: COLORS.bg,
-							border: "none",
-							borderRadius: "1rem 0.25rem",
-							cursor: loading ? "wait" : "pointer",
-							fontWeight: "bold",
-							display: "flex",
-							alignItems: "center",
-							gap: "0.5rem",
-							opacity: loading ? 0.85 : 1,
-						}}>
-						{loading && (
-							<span
-								style={{
-									width: "0.9rem",
-									height: "0.9rem",
-									border: `2px solid ${COLORS.bg}`,
-									borderTopColor: "transparent",
-									borderRadius: "50%",
-									display: "inline-block",
-									animation: "pixelpulse-spin 0.8s linear infinite",
-								}}
-							/>
-						)}
-						{loading ? "Scanning Pixels..." : "Find Highlights"}
-					</button>
-				</form>
-
-				<style>{`
-					@keyframes pixelpulse-spin {
-						to { transform: rotate(360deg); }
-					}
-				`}</style>
-
-				{loading && (
-					<div
-						style={{
-							padding: "0.85rem 1rem",
-							marginBottom: "1.5rem",
-							background: COLORS.panel,
-							border: `1px solid ${COLORS.seafoamStrong}`,
-							borderRadius: "1rem 0.25rem",
-							color: COLORS.seafoam,
-							display: "flex",
-							justifyContent: "space-between",
-							gap: "1rem",
-						}}>
-						<span>{stageText}</span>
-						<span style={{ opacity: 0.7 }}>{Math.floor(elapsedMs / 1000)}s</span>
-					</div>
-				)}
-
-				{error && (
-					<div
-						style={{
-							padding: "1rem",
-							marginBottom: "1.5rem",
-							background: COLORS.errorBg,
-							border: `1px solid ${COLORS.errorBorder}`,
-							borderRadius: "1rem 0.25rem",
-							color: COLORS.errorText,
-						}}>
-						{error}
-					</div>
-				)}
-
-				<div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
-					{highlights.map((clip) => (
-						<div
-							key={clip.id}
-							style={{
-								padding: "1rem",
-								background: COLORS.panel,
-								borderRadius: "1rem 0.25rem",
-								borderLeft: `6px solid ${COLORS.seafoamStrong}`,
-							}}>
-							<strong
-								style={{
-									display: "block",
-									fontSize: "1.2rem",
-									marginBottom: "0.25rem",
-									color: COLORS.blush,
-								}}>
-								{clip.timestamp}
-							</strong>
-							<span style={{ color: COLORS.textMuted }}>{clip.reason}</span>
-						</div>
-					))}
 				</div>
-			</div>
+				<button type="submit" className="mavscript-button" disabled={loading}>
+					{loading ? "Scanning Pixels..." : "Find Highlights"}
+				</button>
+			</form>
+
+			{loading && (
+				<div className="bluos-toast" style={{ marginBottom: "var(--space-5)", width: "100%" }}>
+					<span style={{ flex: 1 }}>{stageText}</span>
+					<span style={{ color: "var(--text-faint)" }}>{Math.floor(elapsedMs / 1000)}s</span>
+				</div>
+			)}
+
+			{error && (
+				<div className="mavscript-card">
+					<span className="bluos-tag hue-pink" style={{ marginBottom: "var(--space-2)" }}>
+						heads up
+					</span>
+					<p style={{ margin: "var(--space-2) 0 0", color: "var(--text-body)" }}>{error}</p>
+				</div>
+			)}
+
+			{highlights.map((clip, i) => (
+				<div key={clip.id ?? i} className="mavscript-card">
+					<span className={`bluos-tag ${HUES[i % HUES.length]}`}>{clip.timestamp}</span>
+					<p style={{ margin: "var(--space-3) 0 0", color: "var(--text-body)" }}>
+						{clip.reason}
+					</p>
+				</div>
+			))}
 		</div>
 	);
 }
