@@ -215,22 +215,64 @@ export default function App() {
 				</p>
 			)}
 
-			{/* One card per highlight. If we know the video's ID, the timestamp
-			    becomes a clickable link that jumps right to that moment. */}
+			{/* One card per highlight clip. If we know the video's ID, the
+			    start time becomes a clickable link that jumps right to that
+			    moment. Each clip also shows a title, a hype score bar, and
+			    the emotes that spiked, so you know at a glance if it's
+			    worth clipping before you even click through. */}
 			{highlights.map((clip, i) => {
-				const link = vodLinkAt(vodId, clip.timestamp);
+				const link = vodLinkAt(vodId, clip.start_time);
+				const hue = HUES[i % HUES.length];
+				const score = typeof clip.hype_score === "number" ? Math.round(clip.hype_score) : null;
 				return (
-					<div key={clip.id ?? i} className="mavscript-card">
-						{link ? (
-							<a href={link} target="_blank" rel="noopener noreferrer" className={`bluos-tag ${HUES[i % HUES.length]}`}>
-								▶ {clip.timestamp}
-							</a>
-						) : (
-							<span className={`bluos-tag ${HUES[i % HUES.length]}`}>{clip.timestamp}</span>
+					<div key={i} className="mavscript-card">
+						<h3 style={{ margin: "0 0 var(--space-2)", fontFamily: "var(--font-hand-heading)", color: "var(--text-body)" }}>
+							{clip.title}
+						</h3>
+
+						<div style={{ display: "flex", alignItems: "center", gap: "var(--space-3)", flexWrap: "wrap", marginBottom: "var(--space-3)" }}>
+							{link ? (
+								<a href={link} target="_blank" rel="noopener noreferrer" className={`bluos-tag ${hue}`}>
+									▶ {clip.start_time}
+									{clip.end_time ? `–${clip.end_time}` : ""}
+								</a>
+							) : (
+								<span className={`bluos-tag ${hue}`}>
+									{clip.start_time}
+									{clip.end_time ? `–${clip.end_time}` : ""}
+								</span>
+							)}
+							{typeof clip.duration_seconds === "number" && (
+								<span style={{ color: "var(--text-faint)", fontSize: "var(--text-xs)" }}>
+									{clip.duration_seconds}s clip
+								</span>
+							)}
+						</div>
+
+						{/* Hype score bar -- a quick visual read on how intense chat got */}
+						{score !== null && (
+							<div style={{ marginBottom: "var(--space-3)" }}>
+								<div style={{ display: "flex", justifyContent: "space-between", fontSize: "var(--text-xs)", color: "var(--text-faint)", marginBottom: "0.2rem" }}>
+									<span>Hype score</span>
+									<span>{score}/100</span>
+								</div>
+								<div style={{ height: "0.4rem", borderRadius: "var(--radius-pill)", background: "var(--surface-field)", overflow: "hidden" }}>
+									<div style={{ width: `${score}%`, height: "100%", background: "var(--pastel-spectrum)" }} />
+								</div>
+							</div>
 						)}
-						<p style={{ margin: "var(--space-3) 0 0", color: "var(--text-body)" }}>
-							{clip.reason}
-						</p>
+
+						{Array.isArray(clip.dominant_emotes) && clip.dominant_emotes.length > 0 && (
+							<div className="tag-row" style={{ marginBottom: "var(--space-3)" }}>
+								{clip.dominant_emotes.map((emote, j) => (
+									<span key={j} className={`bluos-tag ${HUES[(i + j + 1) % HUES.length]}`}>
+										{emote}
+									</span>
+								))}
+							</div>
+						)}
+
+						<p style={{ margin: 0, color: "var(--text-body)" }}>{clip.summary}</p>
 					</div>
 				);
 			})}

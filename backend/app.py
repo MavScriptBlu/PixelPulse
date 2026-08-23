@@ -105,7 +105,9 @@ def analyze_vod():
         "status": "success",
         "highlights": highlights,
         "vod_id": vod_id,
+        "vod_url": vod_url,
         "messages_scanned": len(chat_logs),
+        "total_clips_found": len(highlights),
     })
 
 
