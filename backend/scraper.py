@@ -11,6 +11,11 @@ SCRAPE_HARD_TIMEOUT_SECONDS = 45
 _VOD_ID_RE = re.compile(r"videos/(\d+)")
 
 
+class ScrapeTimeoutError(Exception):
+    """Raised when scraping doesn't finish within SCRAPE_HARD_TIMEOUT_SECONDS."""
+    pass
+
+
 class VodChatScraper:
     def __init__(self, vod_url):
         self.vod_url = vod_url
@@ -54,6 +59,12 @@ class VodChatScraper:
         return logs
 
     def get_chat_logs(self, max_messages=1000):
+        """Returns a list of chat messages.
+
+        Raises ScrapeTimeoutError if scraping doesn't finish in time, so
+        callers can tell "timed out" apart from "genuinely no chat data" --
+        those are different problems and deserve different error messages.
+        """
         print(f"Scraping chat for {self.vod_url}...")
         started = time.time()
         try:
@@ -64,7 +75,9 @@ class VodChatScraper:
             return logs
         except FutureTimeoutError:
             print(f"Scrape timed out after {SCRAPE_HARD_TIMEOUT_SECONDS}s")
-            return []
+            raise ScrapeTimeoutError(
+                f"Scraping this VOD's chat didn't finish within {SCRAPE_HARD_TIMEOUT_SECONDS}s."
+            )
         except Exception as e:
             print(f"Error pulling chat: {e}")
             return []

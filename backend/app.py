@@ -2,7 +2,7 @@ import os
 from dotenv import load_dotenv
 from flask import Flask, request, jsonify
 from flask_cors import CORS
-from scraper import VodChatScraper
+from scraper import VodChatScraper, ScrapeTimeoutError
 from analyzer import ChatAnalyzer
 
 load_dotenv()
@@ -47,10 +47,16 @@ def analyze_vod():
 
     # 1. Scrape the chat
     scraper = VodChatScraper(vod_url)
-    chat_logs = scraper.get_chat_logs(max_messages=1000)
+    try:
+        chat_logs = scraper.get_chat_logs(max_messages=1000)
+    except ScrapeTimeoutError as e:
+        return jsonify({"error": str(e), "reason": "timeout"}), 504
 
     if not chat_logs:
-        return jsonify({"error": "No chat logs found or error scraping."}), 500
+        return jsonify({
+            "error": "No chat messages found for this VOD. It may not have a chat replay available.",
+            "reason": "no_chat",
+        }), 500
 
     # 2. Analyze the chat with Gemini
     highlights = analyzer.find_hype_moments(chat_logs)
