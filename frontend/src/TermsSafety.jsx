@@ -1,5 +1,8 @@
 /** @format */
 
+// The "Terms & Safety" panel that pops up when someone clicks the footer
+// link. It's plain text explaining what the app does with your data --
+// no legal jargon, just the honest short version.
 export default function TermsSafety({ onClose }) {
 	return (
 		<div className="mavscript-card" role="dialog" aria-label="Terms and safety">

@@ -1,14 +1,25 @@
 /** @format */
 
+// This file is the whole PixelPulse page: the input box, the button, the
+// loading messages, and the list of highlights you get back. React just
+// means the page updates itself automatically whenever the data changes,
+// instead of us having to manually rewrite bits of HTML.
+
 import { useEffect, useState } from "react";
 import TermsSafety from "./TermsSafety.jsx";
 
+// Where our server lives. On your own computer that's localhost; once the
+// site is live online, this gets swapped to the real server's address.
 const API_BASE = import.meta.env.VITE_API_BASE || "http://localhost:5000";
 
-// Backend gives up on scraping after 45s (see backend/scraper.py). Give the
-// browser a bit of headroom on top of that before it stops waiting itself.
+// If the server hasn't answered within a minute, we stop waiting and show
+// an error instead of leaving the button stuck on "loading" forever. The
+// server itself gives up after 45 seconds (see backend/scraper.py), so
+// this just gives it a little extra time on top of that before we bail.
 const CLIENT_TIMEOUT_MS = 60_000;
 
+// Messages we show while we wait, so it's obvious the app is still working
+// and not stuck. They change automatically the longer it takes.
 const LOADING_STAGES = [
 	{ afterMs: 0, text: "Scraping Twitch chat logs..." },
 	{ afterMs: 8_000, text: "Still scraping... long VODs take a bit longer" },
@@ -16,14 +27,17 @@ const LOADING_STAGES = [
 	{ afterMs: 35_000, text: "Almost there — finding the hype moments..." },
 ];
 
-// Rotate highlight cards through the BluOS pastel spectrum.
+// The little colored labels on each highlight cycle through these colors
+// so they don't all look the same.
 const HUES = ["hue-pink", "hue-lavender", "hue-blue", "hue-mint", "hue-yellow", "hue-peach"];
 
-// A VOD known to have chat data, so judges/reviewers can try the app with
-// one click instead of hunting down a Twitch link first.
+// A real Twitch video we know has chat in it, so anyone trying the app
+// (like a hackathon judge) can click one button and see it work, instead
+// of having to go find their own Twitch link first.
 const EXAMPLE_VOD_URL = "https://www.twitch.tv/videos/2853306166";
 
-// "1:23:45" or "12:34" -> seconds, for building a Twitch deep link.
+// Chat timestamps look like "12:34" or "1:23:45". This turns that text
+// into a plain number of seconds, which we need for the next function.
 function timestampToSeconds(timestamp) {
 	if (!timestamp) return null;
 	const parts = timestamp.split(":").map((p) => parseInt(p, 10));
@@ -33,6 +47,9 @@ function timestampToSeconds(timestamp) {
 	return h * 3600 + m * 60 + s;
 }
 
+// Builds a link that opens the Twitch video and jumps straight to the
+// moment a highlight happened, instead of making you scrub through the
+// whole video to find it yourself.
 function vodLinkAt(vodId, timestamp) {
 	const seconds = timestampToSeconds(timestamp);
 	if (!vodId || seconds === null) return null;
@@ -43,15 +60,19 @@ function vodLinkAt(vodId, timestamp) {
 }
 
 export default function App() {
-	const [url, setUrl] = useState("");
-	const [highlights, setHighlights] = useState([]);
-	const [vodId, setVodId] = useState(null);
-	const [messagesScanned, setMessagesScanned] = useState(null);
-	const [loading, setLoading] = useState(false);
-	const [error, setError] = useState(null);
-	const [elapsedMs, setElapsedMs] = useState(0);
-	const [showTerms, setShowTerms] = useState(false);
+	// Everything the page needs to remember, in plain words:
+	const [url, setUrl] = useState("");                    // what's typed in the input box
+	const [highlights, setHighlights] = useState([]);       // the hype moments we got back
+	const [vodId, setVodId] = useState(null);                // which video those highlights belong to
+	const [messagesScanned, setMessagesScanned] = useState(null); // how many chat messages we looked at
+	const [loading, setLoading] = useState(false);           // are we waiting on the server right now?
+	const [error, setError] = useState(null);                // a message to show if something went wrong
+	const [elapsedMs, setElapsedMs] = useState(0);            // how long we've been waiting, in milliseconds
+	const [showTerms, setShowTerms] = useState(false);        // is the Terms & Safety panel open?
 
+	// While we're loading, this ticks a stopwatch twice a second so we can
+	// show "12s" next to the loading message and swap in a new message the
+	// longer it takes.
 	useEffect(() => {
 		if (!loading) return;
 		const startedAt = Date.now();
@@ -61,6 +82,8 @@ export default function App() {
 		return () => clearInterval(interval);
 	}, [loading]);
 
+	// This does the actual work: send the VOD link to our server, wait for
+	// the highlights to come back, and update the page either way.
 	const runAnalysis = async (vodUrl) => {
 		setLoading(true);
 		setError(null);
@@ -110,16 +133,20 @@ export default function App() {
 		}
 	};
 
+	// Runs when someone submits the form (types a link and hits the button).
 	const onSubmit = (e) => {
 		e.preventDefault();
 		runAnalysis(url);
 	};
 
+	// Runs when someone clicks "Try an example VOD" -- fills in the known
+	// example link and runs it immediately, no typing needed.
 	const tryExample = () => {
 		setUrl(EXAMPLE_VOD_URL);
 		runAnalysis(EXAMPLE_VOD_URL);
 	};
 
+	// Picks whichever loading message matches how long we've been waiting.
 	const stageText = LOADING_STAGES.filter((s) => elapsedMs >= s.afterMs).pop()?.text;
 
 	return (
@@ -162,6 +189,7 @@ export default function App() {
 				</div>
 			</form>
 
+			{/* Shown only while we're waiting on the server */}
 			{loading && (
 				<div className="bluos-toast" style={{ marginBottom: "var(--space-5)", width: "100%" }}>
 					<span style={{ flex: 1 }}>{stageText}</span>
@@ -169,6 +197,7 @@ export default function App() {
 				</div>
 			)}
 
+			{/* Shown only if something went wrong (bad link, timeout, no chat found, etc) */}
 			{error && (
 				<div className="mavscript-card">
 					<span className="bluos-tag hue-pink" style={{ marginBottom: "var(--space-2)" }}>
@@ -178,6 +207,7 @@ export default function App() {
 				</div>
 			)}
 
+			{/* A quick "here's what we found" summary line above the results */}
 			{!loading && highlights.length > 0 && (
 				<p style={{ color: "var(--text-faint)", fontSize: "var(--text-sm)", margin: "0 0 var(--space-4)" }}>
 					Scanned {messagesScanned ?? "?"} chat messages → found {highlights.length} highlight
@@ -185,6 +215,8 @@ export default function App() {
 				</p>
 			)}
 
+			{/* One card per highlight. If we know the video's ID, the timestamp
+			    becomes a clickable link that jumps right to that moment. */}
 			{highlights.map((clip, i) => {
 				const link = vodLinkAt(vodId, clip.timestamp);
 				return (
