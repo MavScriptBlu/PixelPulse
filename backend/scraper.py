@@ -20,14 +20,14 @@ class VodChatScraper:
     def __init__(self, vod_url):
         self.vod_url = vod_url
 
-    def _extract_vod_id(self):
+    def extract_vod_id(self):
         match = _VOD_ID_RE.search(self.vod_url)
         if not match:
             raise ValueError(f"Could not find a VOD id in URL: {self.vod_url}")
         return match.group(1)
 
     def _fetch(self, max_messages):
-        vod_id = self._extract_vod_id()
+        vod_id = self.extract_vod_id()
         downloader = TwitchChatDownloader()
 
         # NOTE: we deliberately do NOT call chat_downloader's high-level

@@ -62,7 +62,17 @@ def analyze_vod():
     highlights = analyzer.find_hype_moments(chat_logs)
 
     # 3. Send it to React
-    return jsonify({"status": "success", "highlights": highlights})
+    try:
+        vod_id = scraper.extract_vod_id()
+    except ValueError:
+        vod_id = None
+
+    return jsonify({
+        "status": "success",
+        "highlights": highlights,
+        "vod_id": vod_id,
+        "messages_scanned": len(chat_logs),
+    })
 
 
 if __name__ == '__main__':
