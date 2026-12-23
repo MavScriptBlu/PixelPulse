@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "attribution": {
+    "commit": "",
+    "pr": "",
+    "sessionUrl": false
+  },
+  "permissions": {
+    "allow": [
+      "Bash(npm run build *)",
+      "Bash(npm --prefix frontend run build *)",
+      "Bash(git status *)",
+      "Bash(git diff *)",
+      "Bash(git log *)",
+      "Bash(git add *)"
+    ],
+    "deny": [
+      "Read(**/.env)",
+      "Read(**/.env.local)",
+      "Read(**/.env.*.local)",
+      "Read(**/.env.development)",
+      "Read(**/.env.production)",
+      "Edit(**/.env)",
+      "Edit(**/.env.local)",
+      "Edit(**/.env.*.local)",
+      "Edit(**/.env.development)",
+      "Edit(**/.env.production)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "jq -r '.tool_input.file_path' | { read -r file; [ -x \"$CLAUDE_PROJECT_DIR/frontend/node_modules/.bin/prettier\" ] && \"$CLAUDE_PROJECT_DIR/frontend/node_modules/.bin/prettier\" --write --ignore-unknown \"$file\"; } >/dev/null 2>&1 || true",
+            "timeout": 30,
+            "statusMessage": "Making it pretty..."
+          }
+        ]
+      }
+    ]
+  }
+}
