@@ -16,3 +16,8 @@ frontend/dist/
 *.log
 backend/server.log
 frontend/dev.log
+
+# Every .env file stays out of git. The example file is fine to share.
+.env
+.env.*
+!.env.example
